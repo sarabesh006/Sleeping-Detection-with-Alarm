@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183b32">
+  <meta name="description" content="A local-first webcam prototype that flags prolonged eye closure and raises a human-check alert.">
+  <title>Classroom Drowsiness Indicator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17352d;
+      --forest: #183b32;
+      --leaf: #d7ed88;
+      --coral: #e8795a;
+      --paper: #f5f5ee;
+      --white: #fffefa;
+      --muted: #65756c;
+      --line: #dce1d7;
+      --mono: "DM Mono", monospace;
+      --body: "DM Sans", sans-serif;
+      --display: "Manrope", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); }
+    a { color: inherit; }
+    .wrap { width: min(1160px, calc(100% - 48px)); margin-inline: auto; }
+    .eyebrow { font: 500 11px/1.4 var(--mono); letter-spacing: 0; text-transform: uppercase; }
+
+    .topbar { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font: 800 14px/1.2 var(--display); }
+    .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--leaf); }
+    .brand-mark svg { width: 17px; height: 17px; }
+    .nav { display: flex; align-items: center; gap: 30px; }
+    .nav a { font-size: 13px; font-weight: 600; text-decoration: none; }
+    .nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .nav .nav-cta { padding: 10px 15px; border-radius: 3px; background: var(--ink); color: white; }
+
+    .hero { min-height: 570px; position: relative; display: flex; align-items: center; overflow: hidden; background: #203d34; color: white; }
+    .hero-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 47%; }
+    .hero-shade { position: absolute; inset: 0; background: rgba(15, 35, 29, .72); }
+    .hero-content { position: relative; z-index: 1; width: min(760px, 100%); padding-block: 82px; }
+    .hero .eyebrow { color: var(--leaf); }
+    h1 { max-width: 700px; margin: 18px 0 20px; font: 800 clamp(42px, 6vw, 72px)/1.02 var(--display); letter-spacing: 0; }
+    .hero-copy { max-width: 570px; margin: 0; color: #e0e9df; font-size: 17px; line-height: 1.65; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
+    .button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 17px; border: 1px solid transparent; border-radius: 3px; font-size: 13px; font-weight: 700; text-decoration: none; }
+    .button-primary { background: var(--leaf); color: var(--ink); }
+    .button-secondary { border-color: rgba(255,255,255,.55); color: white; }
+    .button svg { width: 16px; height: 16px; }
+    .hero-note { display: flex; align-items: center; gap: 9px; margin-top: 45px; color: #e0e9df; font: 400 11px/1.4 var(--mono); }
+    .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); box-shadow: 0 0 0 5px rgba(215,237,136,.16); }
+
+    .intro { display: grid; grid-template-columns: 1fr 1.2fr; gap: 72px; padding-block: 82px; border-bottom: 1px solid var(--line); }
+    .intro h2, .section-heading h2 { margin: 12px 0 0; font: 700 34px/1.15 var(--display); letter-spacing: 0; }
+    .intro-copy { max-width: 610px; margin: 0; color: #43564c; font-size: 17px; line-height: 1.75; }
+    .intro-copy strong { color: var(--ink); }
+
+    .section { padding-block: 82px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 32px; margin-bottom: 35px; }
+    .section-heading h2 { max-width: 570px; }
+    .section-heading p { max-width: 380px; margin: 0; color: var(--muted); line-height: 1.6; }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #b9c5b9; border-bottom: 1px solid #b9c5b9; }
+    .step { min-height: 205px; padding: 24px 22px 25px 0; }
+    .step + .step { padding-left: 22px; border-left: 1px solid #b9c5b9; }
+    .step-number { color: var(--coral); font: 500 12px/1 var(--mono); }
+    .step h3 { margin: 29px 0 9px; font: 700 17px/1.3 var(--display); }
+    .step p { max-width: 225px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+
+    .privacy { background: var(--forest); color: white; }
+    .privacy-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; padding-block: 72px; }
+    .privacy h2 { max-width: 510px; margin: 13px 0 16px; font: 700 36px/1.14 var(--display); letter-spacing: 0; }
+    .privacy p { max-width: 510px; margin: 0; color: #d5e0d7; font-size: 15px; line-height: 1.75; }
+    .privacy .eyebrow { color: var(--leaf); }
+    .privacy-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255,255,255,.26); }
+    .privacy-list li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 17px 0; border-bottom: 1px solid rgba(255,255,255,.26); color: #edf2eb; font-size: 14px; line-height: 1.55; }
+    .check { color: var(--leaf); font: 500 13px var(--mono); }
+
+    .setup { display: grid; grid-template-columns: .8fr 1.2fr; gap: 70px; align-items: start; }
+    .setup h2 { margin: 12px 0 15px; font: 700 36px/1.15 var(--display); letter-spacing: 0; }
+    .setup-copy { max-width: 380px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .setup-copy a { text-underline-offset: 3px; }
+    .code-panel { overflow: hidden; border-radius: 4px; background: #182d27; color: #f2f5ef; }
+    .code-top { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.14); color: #b7c8bb; font: 400 11px var(--mono); }
+    .code-panel pre { overflow-x: auto; margin: 0; padding: 20px 21px 23px; font: 400 12px/2 var(--mono); }
+    .code-panel code { white-space: pre; }
+    .code-comment { color: #9ab0a0; }
+    .code-key { color: var(--leaf); }
+    .code-value { color: #f1a184; }
+    .setup-tip { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+    .caution { display: grid; grid-template-columns: 32px 1fr; gap: 15px; margin-top: 76px; padding: 22px 24px; border-left: 3px solid var(--coral); background: #ebece3; }
+    .caution-icon { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--coral); color: white; font: 500 14px var(--mono); }
+    .caution h3 { margin: 0 0 5px; font: 700 14px var(--display); }
+    .caution p { margin: 0; color: #526258; font-size: 13px; line-height: 1.65; }
+
+    footer { padding-block: 25px; border-top: 1px solid var(--line); }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 20px; color: var(--muted); font: 400 10px/1.5 var(--mono); }
+    .footer-inner a { color: var(--ink); text-underline-offset: 3px; }
+
+    @media (max-width: 760px) {
+      .wrap { width: min(100% - 36px, 560px); }
+      .topbar { height: 64px; }
+      .nav { gap: 15px; }
+      .nav a { font-size: 12px; }
+      .nav a:first-child { display: none; }
+      .nav .nav-cta { padding: 9px 11px; }
+      .hero { min-height: 590px; }
+      .hero-content { padding-block: 72px; }
+      .hero-copy { font-size: 15px; }
+      .hero-note { margin-top: 34px; }
+      .intro, .privacy-inner, .setup { grid-template-columns: 1fr; gap: 25px; }
+      .intro { padding-block: 58px; }
+      .section { padding-block: 58px; }
+      .section-heading { display: block; }
+      .section-heading p { margin-top: 15px; }
+      .steps { grid-template-columns: 1fr 1fr; }
+      .step { min-height: 180px; padding: 20px 15px 20px 0; }
+      .step + .step { padding-left: 15px; }
+      .step:nth-child(3) { padding-left: 0; border-left: 0; border-top: 1px solid #b9c5b9; }
+      .step:nth-child(4) { border-top: 1px solid #b9c5b9; }
+      .step h3 { margin-top: 22px; }
+      .privacy-inner { gap: 34px; padding-block: 58px; }
+      .caution { margin-top: 52px; }
+      .footer-inner { align-items: flex-start; flex-direction: column; gap: 9px; }
+    }
+
+    @media (max-width: 390px) {
+      .brand { font-size: 12px; }
+      .brand-mark { width: 27px; height: 27px; }
+      .nav { gap: 10px; }
+      .nav a { font-size: 11px; }
+      .hero-actions { align-items: stretch; flex-direction: column; max-width: 230px; }
+      .button { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar wrap">
+    <a class="brand" href="#top" aria-label="Classroom Drowsiness Indicator home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5z"/><circle cx="12" cy="12" r="3.2"/><path d="m7 6 1-2h3"/></svg>
+      </span>
+      <span>Classroom Drowsiness Indicator</span>
+    </a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#process">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a class="nav-cta" href="#setup">Get started <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <img class="hero-image" src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=2200&q=85" alt="A teacher and students in a classroom" fetchpriority="high">
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="wrap hero-content">
+        <p class="eyebrow">A local-first classroom prototype</p>
+        <h1 id="hero-title">A gentle signal.<br> A human check-in.</h1>
+        <p class="hero-copy">A webcam prototype that notices prolonged eye closure and raises an alert. It can’t tell whether someone is asleep, and it’s designed to support a person’s judgment, never replace it.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#setup">Explore the setup <span aria-hidden="true">↓</span></a>
+          <a class="button button-secondary" href="#process">See how it works</a>
+        </div>
+        <div class="hero-note"><span class="pulse" aria-hidden="true"></span> VIDEO STAYS ON THE DEVICE</div>
+      </div>
+    </section>
+
+    <section class="intro wrap" aria-labelledby="intro-title">
+      <div>
+        <p class="eyebrow">What this project does</p>
+        <h2 id="intro-title">Built to notice a moment, not label a person.</h2>
+      </div>
+      <p class="intro-copy">The Python app uses a webcam and face landmarks to track sustained eye closure. When a configurable duration is reached, it can sound a local alarm and optionally send a short Telegram message. <strong>It does not record video, identify students, or diagnose sleep.</strong></p>
+    </section>
+
+    <section class="section wrap" id="process" aria-labelledby="process-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">The signal path</p>
+          <h2 id="process-title">From camera frame to check-in.</h2>
+        </div>
+        <p>Each step stays deliberately simple. The alert is a cue for someone nearby to check in, not a conclusion about what’s happening.</p>
+      </div>
+      <div class="steps">
+        <article class="step">
+          <span class="step-number">01 / INPUT</span>
+          <h3>Webcam frame</h3>
+          <p>Frames are read from the selected local camera.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">02 / TRACK</span>
+          <h3>Face landmarks</h3>
+          <p>MediaPipe estimates eye-blink signals on the device.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">03 / WAIT</span>
+          <h3>Duration threshold</h3>
+          <p>Brief blinks are ignored; sustained closure is tracked.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">04 / ALERT</span>
+          <h3>Human check-in</h3>
+          <p>A local sound, with optional text-only Telegram notification.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="privacy" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap privacy-inner">
+        <div>
+          <p class="eyebrow">Privacy & responsible use</p>
+          <h2 id="privacy-title">Keep the camera local. Keep the decision human.</h2>
+          <p>Face detection can miss people, and eye closure is only a rough signal. Get school approval, tell students about camera use, and test the setup before relying on alerts.</p>
+        </div>
+        <ul class="privacy-list">
+          <li><span class="check" aria-hidden="true">01</span><span>Video frames are processed locally and are not recorded or uploaded.</span></li>
+          <li><span class="check" aria-hidden="true">02</span><span>Telegram alerts contain no image or student identity.</span></li>
+          <li><span class="check" aria-hidden="true">03</span><span>Lighting, camera angle, and occlusion can cause missed detections or false alerts.</span></li>
+          <li><span class="check" aria-hidden="true">04</span><span>Never treat an alert as proof of sleep or as a basis for discipline.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section wrap" id="setup" aria-labelledby="setup-title">
+      <div class="setup">
+        <div>
+          <p class="eyebrow">Run it locally</p>
+          <h2 id="setup-title">Ready for a first test?</h2>
+          <p class="setup-copy">Use Python 3.10 or newer. Install dependencies, then start the webcam prototype. The Face Landmarker model is downloaded to the local application cache the first time it runs.</p>
+          <p class="setup-copy">Optional Telegram notifications need both <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code>. Keep the bot token private.</p>
+        </div>
+        <div>
+          <div class="code-panel" aria-label="PowerShell setup commands">
+            <div class="code-top"><span>POWERSHELL / QUICK START</span><span>PYTHON 3.10+</span></div>
+            <pre><code><span class="code-comment"># Create and activate a virtual environment</span>
+<span class="code-key">py</span> -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+<span class="code-comment"># Install and start</span>
+python -m pip install -r requirements.txt
+python main.py</code></pre>
+          </div>
+          <p class="setup-tip">Press Q while the camera window is active to quit. Adjust detection thresholds only after testing with the actual camera and lighting.</p>
+        </div>
+      </div>
+
+      <aside class="caution" aria-label="Important limitation">
+        <span class="caution-icon" aria-hidden="true">!</span>
+        <div>
+          <h3>A prototype, not a sleep detector</h3>
+          <p>Slow blinking, looking down, poor lighting, or a turned face can all affect results. Use alerts only as prompts for a human to check in; this software cannot determine whether anyone is asleep.</p>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>CLASSROOM DROWSINESS INDICATOR · PYTHON PROTOTYPE</span>
+    </div>
+  </footer>
+</body>
+</html>
