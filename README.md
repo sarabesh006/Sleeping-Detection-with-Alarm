@@ -201,7 +201,7 @@ Through this project, the following concepts can be explored:
 
 ## 14. Author
 
-**Name:** Prasanth
+**Name:** Sachin Sarabesh
 
 **Project:** Sleeping Detection with Alarm System
 
